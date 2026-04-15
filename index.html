@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Money Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 10px;
+      background: #f5f5f5;
+    }h1 { text-align: center; }
+
+.container {
+  max-width: 700px;
+  margin: auto;
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+input, select, button {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+}
+
+button {
+  background: black;
+  color: white;
+  cursor: pointer;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 8px;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+}
+
+th {
+  background: #000;
+  color: white;
+}
+
+.income { color: green; }
+.expense { color: red; }
+
+.delete-btn {
+  background: red;
+  color: white;
+  border: none;
+  padding: 5px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.total {
+  font-size: 20px;
+  text-align: center;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.month-section {
+  margin-top: 20px;
+  padding: 10px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+
+.month-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.month-total {
+  font-size: 14px;
+  margin-top: 5px;
+  font-weight: bold;
+}
+
+@media (max-width: 500px) {
+  table, thead, tbody, th, td, tr {
+    display: block;
+  }
+
+  th { display: none; }
+
+  td {
+    text-align: left;
+    padding: 6px;
+    border-bottom: 1px solid #ccc;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Money Tracker</h1><select id="month">
+  <option>January</option>
+  <option>February</option>
+  <option>March</option>
+  <option>April</option>
+  <option>May</option>
+  <option>June</option>
+  <option>July</option>
+  <option>August</option>
+  <option>September</option>
+  <option>October</option>
+  <option>November</option>
+  <option>December</option>
+</select>
+
+<input type="text" id="client" placeholder="Client / Note" />
+<input type="number" id="amount" placeholder="Amount" />
+
+<select id="type">
+  <option value="income">Income</option>
+  <option value="expense">Expense</option>
+</select>
+
+<button onclick="addEntry()">Add Entry</button>
+
+<div id="monthlyContainer"></div>
+
+<div class="total" id="total">Total: ₹0</div>
+
+  </div>  <script>
+    let data = JSON.parse(localStorage.getItem('moneyData')) || [];
+
+    function saveData() {
+      localStorage.setItem('moneyData', JSON.stringify(data));
+    }
+
+    function addEntry() {
+      const month = document.getElementById('month').value;
+      const client = document.getElementById('client').value;
+      const amount = parseFloat(document.getElementById('amount').value);
+      const type = document.getElementById('type').value;
+
+      if (!client || !amount) return alert('Fill all fields');
+
+      data.push({ month, client, amount, type });
+      saveData();
+      render();
+
+      document.getElementById('client').value = '';
+      document.getElementById('amount').value = '';
+    }
+
+    function deleteEntry(index) {
+      data.splice(index, 1);
+      saveData();
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById('monthlyContainer');
+      container.innerHTML = '';
+
+      let total = 0;
+
+      const grouped = {};
+
+      data.forEach((item, index) => {
+        if (!grouped[item.month]) grouped[item.month] = [];
+        grouped[item.month].push({ ...item, index });
+      });
+
+      for (let month in grouped) {
+        const section = document.createElement('div');
+        section.className = 'month-section';
+
+        let monthTotal = 0;
+
+        const title = document.createElement('div');
+        title.className = 'month-title';
+        title.innerText = month;
+
+        const table = document.createElement('table');
+
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>Client / Note</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Delete</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        `;
+
+        const tbody = table.querySelector('tbody');
+
+        grouped[month].forEach(item => {
+          const row = document.createElement('tr');
+
+          const sign = item.type === 'income' ? '+' : '-';
+          const colorClass = item.type === 'income' ? 'income' : 'expense';
+
+          if (item.type === 'income') {
+            total += item.amount;
+            monthTotal += item.amount;
+          } else {
+            total -= item.amount;
+            monthTotal -= item.amount;
+          }
+
+          row.innerHTML = `
+            <td>${item.client}</td>
+            <td>${item.type}</td>
+            <td class="${colorClass}">${sign}₹${item.amount}</td>
+            <td><button class="delete-btn" onclick="deleteEntry(${item.index})">X</button></td>
+          `;
+
+          tbody.appendChild(row);
+        });
+
+        const monthTotalDiv = document.createElement('div');
+        monthTotalDiv.className = 'month-total';
+        monthTotalDiv.innerText = 'Month Total: ₹' + monthTotal;
+
+        section.appendChild(title);
+        section.appendChild(table);
+        section.appendChild(monthTotalDiv);
+
+        container.appendChild(section);
+      }
+
+      document.getElementById('total').innerText = 'Total: ₹' + total;
+    }
+
+    render();
+  </script></body>
+</html>
